@@ -24,21 +24,21 @@ jobs:
 
       - name: Build and push Docker image to Docker Hub
         run: |
-          docker build -t mfareed1/backend-docker .
-          docker push mfareed1/backend-docker
+          docker build -t mfareed1/backend-docker:latest .
+          docker push mfareed1/backend-docker:latest
 
       - name: Set up SSH key for EC2 access
-        run: echo "${{ secrets.EC2_SSH_KEY }}" > private-key.pem
-        continue-on-error: true
-
-      - name: Set EC2 permissions for SSH key
-        run: chmod 600 private-key.pem
+        run: |
+          cat > private-key.pem <<'EOF'
+          ${{ secrets.EC2_SSH_KEY }}
+          EOF
+          chmod 600 private-key.pem
 
       - name: Deploy Docker image to EC2
         run: |
           ssh -i private-key.pem -o StrictHostKeyChecking=no ubuntu@${{ secrets.EC2_HOST }} <<EOF
-            docker pull mfareed1/backend-docker
-            docker stop mfareed1/your-container-name || true
-            docker rm mfareed1/your-container-name || true
-            docker run -d --name mfareed1/your-container-name -p 80:80 mfareed1/backend-docker
+            docker pull mfareed1/backend-docker:latest
+            docker stop mfareed1/backend-docker || true
+            docker rm mfareed1/backend-docker || true
+            docker run -d --name mfareed1/backend-docker -p 80:80 mfareed1/backend-docker:latest
           EOF

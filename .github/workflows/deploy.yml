@@ -27,18 +27,36 @@ jobs:
           docker build -t mfareed1/backend-docker:latest .
           docker push mfareed1/backend-docker:latest
 
-      - name: Set up SSH key for EC2 access
+      - name: Set up SSH key
         run: |
-          cat > private-key.pem <<'EOF'
-          ${{ secrets.EC2_SSH_KEY }}
-          EOF
-          chmod 600 private-key.pem
+        mkdir -p ~/.ssh
+        echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2-key.pem
+        chmod 600 ~/.ssh/ec2-key.pem
+
+      - name: Test SSH connection
+        run: |
+            ssh -vvv \
+            -i ~/.ssh/ec2-key.pem \
+            -o StrictHostKeyChecking=no \
+            -o IdentitiesOnly=yes \
+            ubuntu@${{ secrets.EC2_HOST }} \
+            "echo 'SSH connection successful'"
 
       - name: Deploy Docker image to EC2
         run: |
-          ssh -i private-key.pem -o StrictHostKeyChecking=no ubuntu@${{ secrets.EC2_HOST }} <<EOF
+            ssh -i ~/.ssh/ec2-key.pem \
+            -o StrictHostKeyChecking=no \
+            -o IdentitiesOnly=yes \
+            ubuntu@${{ secrets.EC2_HOST }} <<'EOF'
+
             docker pull mfareed1/backend-docker:latest
-            docker stop mfareed1/backend-docker || true
-            docker rm mfareed1/backend-docker || true
-            docker run -d --name mfareed1/backend-docker -p 80:80 mfareed1/backend-docker:latest
-          EOF
+
+            docker stop backend-docker || true
+            docker rm backend-docker || true
+
+            docker run -d \
+                --name backend-docker \
+                -p 80:80 \
+                mfareed1/backend-docker:latest
+
+            EOF

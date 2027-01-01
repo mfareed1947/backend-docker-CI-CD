@@ -28,7 +28,7 @@ jobs:
           docker push mfareed1/backend-docker
 
       - name: Set up SSH key for EC2 access
-        run: echo "${{ secrets.EC2_SSH_KEY }}" | base64 --decode > private-key.pem
+        run: echo "${{ secrets.EC2_SSH_KEY }}" > private-key.pem
         continue-on-error: true
 
       - name: Set EC2 permissions for SSH key

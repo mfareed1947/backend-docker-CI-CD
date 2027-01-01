@@ -16,6 +16,10 @@ app.post("/data", (req, res) => {
   res.send("Data received successfully!");
 });
 
+app.get("/user", (req, res) => {
+  res.send("User endpoint accessed!");
+});
+
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });
